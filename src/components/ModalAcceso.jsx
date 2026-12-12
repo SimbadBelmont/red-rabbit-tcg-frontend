@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { olvide } from '../services/authService';
+import { nombreRol } from '../utils/roles';
 import logoMarca from '../assets/logo-marca.png';
 
 // Ventana emergente para entrar o crear cuenta, disponible desde cualquier página
@@ -14,12 +15,21 @@ export default function ModalAcceso() {
 
 function Ventana({ modoInicial, desde, onCerrar }) {
     const [modo, setModo] = useState(modoInicial);
+    // Tras entrar o registrarse se muestra un aviso de bienvenida antes de llevar a la cuenta
+    const [listo, setListo] = useState(null); // 'login' | 'registro'
     const navigate = useNavigate();
     const panel = useRef(null);
 
+    // Al terminar: a la página que pidió iniciar sesión (ej. una ruta protegida) o a "Mi cuenta"
+    const continuar = useCallback(() => {
+        onCerrar();
+        navigate(desde || '/mi-cuenta', { replace: true });
+    }, [onCerrar, navigate, desde]);
+    const cerrar = listo ? continuar : onCerrar;
+
     // Cerrar con Esc, bloquear el scroll del fondo y enfocar el primer campo
     useEffect(() => {
-        const alTeclear = (e) => { if (e.key === 'Escape') onCerrar(); };
+        const alTeclear = (e) => { if (e.key === 'Escape') cerrar(); };
         document.addEventListener('keydown', alTeclear);
         const overflowPrevio = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
@@ -27,35 +37,63 @@ function Ventana({ modoInicial, desde, onCerrar }) {
             document.removeEventListener('keydown', alTeclear);
             document.body.style.overflow = overflowPrevio;
         };
-    }, [onCerrar]);
+    }, [cerrar]);
 
     useEffect(() => {
-        panel.current?.querySelector('input')?.focus();
-    }, [modo]);
+        if (listo) panel.current?.querySelector('.btn')?.focus();
+        else panel.current?.querySelector('input')?.focus();
+    }, [modo, listo]);
 
-    const alEntrar = () => {
-        onCerrar();
-        if (desde) navigate(desde, { replace: true });
-    };
+    // El aviso se cierra solo después de unos segundos
+    useEffect(() => {
+        if (!listo) return undefined;
+        const t = setTimeout(continuar, 2600);
+        return () => clearTimeout(t);
+    }, [listo, continuar]);
 
     return (
-        <div className="modal" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
+        <div className="modal" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && cerrar()}>
             <div className="modal__panel" role="dialog" aria-modal="true" aria-labelledby="modal-acceso-titulo" ref={panel}>
-                <button type="button" className="modal__cerrar" aria-label="Cerrar" onClick={onCerrar}>×</button>
-                <div className="modal__marca">
-                    <img src={logoMarca} alt="" />
-                    <h2 id="modal-acceso-titulo">{modo === 'login' ? '¡Qué bueno verte!' : modo === 'olvide' ? 'Recupera tu cuenta' : 'Únete a Red Rabbit'}</h2>
-                </div>
+                <button type="button" className="modal__cerrar" aria-label="Cerrar" onClick={cerrar}>×</button>
+                {listo ? (
+                    <Bienvenida tipo={listo} desde={desde} onContinuar={continuar} />
+                ) : (
+                    <>
+                        <div className="modal__marca">
+                            <img src={logoMarca} alt="" />
+                            <h2 id="modal-acceso-titulo">{modo === 'login' ? '¡Qué bueno verte!' : modo === 'olvide' ? 'Recupera tu cuenta' : 'Únete a Red Rabbit'}</h2>
+                        </div>
 
-                <div className="modal__pestanas" role="tablist">
-                    <button type="button" role="tab" aria-selected={modo === 'login'} className={modo === 'login' ? 'activa' : ''} onClick={() => setModo('login')}>Entrar</button>
-                    <button type="button" role="tab" aria-selected={modo === 'registro'} className={modo === 'registro' ? 'activa' : ''} onClick={() => setModo('registro')}>Crear cuenta</button>
-                </div>
+                        <div className="modal__pestanas" role="tablist">
+                            <button type="button" role="tab" aria-selected={modo === 'login'} className={modo === 'login' ? 'activa' : ''} onClick={() => setModo('login')}>Entrar</button>
+                            <button type="button" role="tab" aria-selected={modo === 'registro'} className={modo === 'registro' ? 'activa' : ''} onClick={() => setModo('registro')}>Crear cuenta</button>
+                        </div>
 
-                {modo === 'login' && <FormEntrar onListo={alEntrar} onCambiar={() => setModo('registro')} onOlvide={() => setModo('olvide')} />}
-                {modo === 'registro' && <FormRegistro onListo={alEntrar} onCambiar={() => setModo('login')} />}
-                {modo === 'olvide' && <FormOlvide onVolver={() => setModo('login')} />}
+                        {modo === 'login' && <FormEntrar onListo={() => setListo('login')} onCambiar={() => setModo('registro')} onOlvide={() => setModo('olvide')} />}
+                        {modo === 'registro' && <FormRegistro onListo={() => setListo('registro')} onCambiar={() => setModo('login')} />}
+                        {modo === 'olvide' && <FormOlvide onVolver={() => setModo('login')} />}
+                    </>
+                )}
             </div>
+        </div>
+    );
+}
+
+// Aviso de sesión iniciada correctamente
+function Bienvenida({ tipo, desde, onContinuar }) {
+    const { user } = useAuth();
+    const nombre = (user?.nombre || '').split(' ')[0];
+    const destino = desde && desde !== '/mi-cuenta' ? 'Continuar' : 'Ir a mi cuenta';
+    return (
+        <div className="bienvenida" role="status" aria-live="polite">
+            <span className="bienvenida__check" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            </span>
+            <h2 id="modal-acceso-titulo">{tipo === 'registro' ? '¡Cuenta creada!' : 'Sesión iniciada'}</h2>
+            <p>{nombre ? `Hola, ${nombre}. ` : ''}{tipo === 'registro' ? 'Ya eres parte de Red Rabbit.' : 'Entraste correctamente.'}</p>
+            {user?.rol && user.rol !== 'cliente' && <span className={`menu-cuenta__rol rol--${user.rol}`}>{nombreRol(user.rol)}</span>}
+            <button type="button" className="btn btn--rojo btn--grande" onClick={onContinuar}>{destino}</button>
+            <span className="bienvenida__barra" aria-hidden="true" />
         </div>
     );
 }

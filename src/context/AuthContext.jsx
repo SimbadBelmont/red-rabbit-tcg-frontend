@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import * as authService from '../services/authService';
 
 const AuthContext = createContext();
@@ -10,6 +10,20 @@ const leerUsuario = () => {
 export const AuthProvider = ({ children }) => {
     // Al cargar la app, revisamos si ya hay sesión guardada
     const [user, setUser] = useState(leerUsuario);
+
+    // Al abrir la página se confirma la sesión con el servidor: si cambió el rol, se desactivó la cuenta
+    // o alguien editó los datos guardados en el navegador, manda lo que diga el servidor.
+    useEffect(() => {
+        if (!localStorage.getItem('token')) return;
+        authService.perfil()
+            .then((u) => {
+                localStorage.setItem('usuario', JSON.stringify(u));
+                setUser(u);
+            })
+            .catch(() => {
+                if (!localStorage.getItem('token')) setUser(null); // 401: api() ya borró la sesión
+            });
+    }, []);
 
     // true justo después de cerrar sesión: las rutas privadas mandan al inicio, no al login
     const [salio, setSalio] = useState(false);

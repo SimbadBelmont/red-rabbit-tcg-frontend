@@ -24,7 +24,8 @@ export default function Navbar() {
     const { user, esStaff, abrirAcceso } = useAuth();
     const { cantidad } = usePedido();
     const [abierto, setAbierto] = useState(false);
-    const enlaces = esStaff ? [...PUBLICAS, ...STAFF] : PUBLICAS;
+    // El personal no necesita "Inicio" en el menú (el logo sigue llevando a la portada)
+    const enlaces = esStaff ? [...PUBLICAS.filter((e) => e.to !== '/'), ...STAFF] : PUBLICAS;
 
     return (
         <header className="navbar">
