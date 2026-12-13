@@ -493,3 +493,5 @@ textarea.campo { resize: vertical; }
 .pos-mini svg { width: 55%; height: 55%; }
 .pos-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--borde, #EBDDDD); }
 .pos-item__texto { flex: 1; min-width: 0; }
+
+.empujar-derecha { margin-left: auto; }

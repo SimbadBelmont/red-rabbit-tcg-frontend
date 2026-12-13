@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { actualizarUsuario, crearUsuario, listarUsuarios, verUsuario } from '../services/usuarioService';
+import { actualizarUsuario, crearUsuario, listarUsuarios, verUsuario, eliminarUsuario } from '../services/usuarioService';
 import { ROLES, nombreRol } from '../utils/roles';
 import { mxn } from '../utils/formato';
 
@@ -65,6 +65,19 @@ export default function Usuarios() {
         } finally { setGuardando(false); }
     };
 
+    const eliminar = async () => {
+        setGuardando(true); setMensaje(null);
+        try {
+            const r = await eliminarUsuario(panel.usuario.id);
+            setMensaje({ tipo: 'ok', texto: `Se eliminó la cuenta de ${r.nombre}.` });
+            setPanel(null);
+            setRecarga((n) => n + 1);
+        } catch (err) {
+            setMensaje({ tipo: 'error', texto: err.message });
+            setPanel((p) => ({ ...p, confirmarBorrar: false }));
+        } finally { setGuardando(false); }
+    };
+
     const esYo = panel?.usuario?.id === user.id;
 
     return (
@@ -118,7 +131,20 @@ export default function Usuarios() {
                     <div className="fila-botones">
                         <button type="submit" className="btn btn--rojo" disabled={guardando}>{guardando ? 'Guardando…' : panel.modo === 'crear' ? 'Crear cuenta' : 'Guardar cambios'}</button>
                         <button type="button" className="btn btn--contorno" onClick={() => setPanel(null)}>Cancelar</button>
+                        {panel.modo === 'editar' && !esYo && !panel.confirmarBorrar && (
+                            <button type="button" className="btn-texto texto-error empujar-derecha" onClick={() => setPanel((p) => ({ ...p, confirmarBorrar: true }))}>Eliminar cuenta</button>
+                        )}
                     </div>
+                    {panel.confirmarBorrar && (
+                        <div className="alerta alerta--error pila-chica" role="alert">
+                            <strong>¿Eliminar la cuenta de {panel.usuario.nombre} para siempre?</strong>
+                            <span className="texto-chico">No se puede deshacer. Sus pedidos se conservan con su nombre y correo, pero se borra su wishlist y se liberan sus lugares en eventos. Si fue empleado y tiene ventas o movimientos, solo podrás desactivarla.</span>
+                            <span className="fila-botones">
+                                <button type="button" className="btn btn--rojo btn--chico" disabled={guardando} onClick={eliminar}>{guardando ? 'Eliminando…' : 'Sí, eliminar'}</button>
+                                <button type="button" className="btn btn--contorno btn--chico" onClick={() => setPanel((p) => ({ ...p, confirmarBorrar: false }))}>No, conservarla</button>
+                            </span>
+                        </div>
+                    )}
                 </form>
             )}
 
