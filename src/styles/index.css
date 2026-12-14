@@ -163,6 +163,14 @@ textarea.campo { resize: vertical; }
 /* --- Hero / carrusel --- */
 .hero { background: var(--tinta); color: #fff; overflow: hidden; }
 .hero__interior { padding-top: 56px; padding-bottom: 36px; display: flex; flex-direction: column; gap: 24px; }
+.hero__vista { overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hero__vista.arrastrando { cursor: grabbing; }
+.hero__pista { display: flex; will-change: transform; }
+.hero__slide { flex: 0 0 100%; min-width: 0; }
+.hero__slide .hero__texto, .hero__slide .hero__imagen { transition: opacity .9s ease; }
+.hero__slide[aria-hidden="true"] .hero__texto, .hero__slide[aria-hidden="true"] .hero__imagen { opacity: .35; }
+.hero__slide img, .hero__slide svg { pointer-events: none; }
+.hero__pista-ayuda { font-size: 13px; color: #A89090; letter-spacing: .02em; }
 .hero__fila { display: flex; flex-wrap: wrap; gap: 40px; align-items: center; min-height: 420px; }
 .hero__texto { flex: 999 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .hero__titulo { font-family: var(--fuente-display); font-weight: 400; font-size: clamp(40px, 6vw, 58px); line-height: 1.05; }
@@ -175,11 +183,11 @@ textarea.campo { resize: vertical; }
 .hero__controles { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
 .hero__puntos { display: flex; gap: 4px; }
 .hero__punto { width: 44px; height: 44px; border: 0; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.hero__punto span { display: block; width: 12px; height: 8px; border-radius: 999px; background: #6B5555; transition: width .25s ease, background-color .25s ease; }
+.hero__punto span { display: block; width: 12px; height: 8px; border-radius: 999px; background: #6B5555; transition: width .6s ease, background-color .6s ease; }
 .hero__punto.activo span { width: 32px; background: var(--rojo); }
 .aparecer { animation: aparecer .45s ease both; }
 @keyframes aparecer { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .aparecer { animation: none; } .btn, .tarjeta--enlace { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .aparecer { animation: none; } .hero__slide .hero__texto, .hero__slide .hero__imagen { transition: none; } .btn, .tarjeta--enlace { transition: none; } }
 
 /* --- Inicio --- */
 .aviso-evento { border: 1px solid var(--borde); border-radius: var(--radio-grande); padding: 24px; background: var(--rosa-claro); display: flex; flex-wrap: wrap; gap: 20px; align-items: center; justify-content: space-between; }

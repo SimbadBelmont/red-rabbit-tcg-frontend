@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { IconoFlecha } from './Iconos';
 import logoBlanco from '../assets/logo-completo-blanco.png';
 
 // Ilustraciones de presentación en trazo de línea, como el logo.
@@ -39,51 +38,142 @@ const SLIDES = [
 ];
 const ETIQUETAS = ['Bienvenida', 'Torneos', 'Pedidos'];
 
-export default function HeroCarrusel({ intervalo = 6000 }) {
-    const [actual, setActual] = useState(0);
+const N = SLIDES.length;
+const DURACION = 900;        // ms que tarda en deslizarse de una diapositiva a otra
+const UMBRAL = 0.18;         // fracción del ancho que hay que arrastrar para cambiar
+
+function Diapositiva({ i, activa }) {
+    const d = SLIDES[i];
+    return (
+        <div className="hero__slide" role="group" aria-roledescription="diapositiva" aria-label={`${i + 1} de ${N}: ${ETIQUETAS[i]}`}
+            aria-hidden={!activa} inert={!activa}>
+            <div className="hero__fila">
+                <div className="hero__texto">
+                    <span className="pastilla pastilla--roja">{d.etiqueta}</span>
+                    {i === 0 ? <h1 className="hero__titulo">{d.titulo}</h1> : <h2 className="hero__titulo">{d.titulo}</h2>}
+                    <p className="hero__parrafo">{d.texto}</p>
+                    <div className="fila-botones">
+                        <Link to={d.cta1[1]} className="btn btn--rojo btn--grande" draggable={false}>{d.cta1[0]}</Link>
+                        <Link to={d.cta2[1]} className="btn btn--contorno-claro btn--grande" draggable={false}>{d.cta2[0]}</Link>
+                    </div>
+                </div>
+                <div className="hero__imagen">{ILUSTRACIONES[i]}</div>
+            </div>
+        </div>
+    );
+}
+
+// Carrusel de portada: se desliza solo, y también arrastrando con el mouse o con el dedo.
+// Pista: [copia de la última, 0, 1, …, N-1, copia de la primera] para que el giro sea continuo.
+export default function HeroCarrusel({ intervalo = 7000 }) {
+    const [pos, setPos] = useState(1);          // posición en la pista (1..N son las reales)
+    const [animar, setAnimar] = useState(true);
+    const [arrastre, setArrastre] = useState(0); // px arrastrados en este momento
     const [pausado, setPausado] = useState(false);
-    const s = SLIDES[actual];
+    const vista = useRef(null);
+    const gesto = useRef(null);                  // { x, y, t, activo, movio }
+    const actual = (pos - 1 + N) % N;
 
+    const reducir = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const ir = useCallback((p) => { setAnimar(true); setPos(p); }, []);
+
+    // Avance automático (se pausa al pasar el mouse, al enfocar con teclado o mientras se arrastra)
     useEffect(() => {
-        const reducir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         if (pausado || reducir) return undefined;
-        const t = setInterval(() => setActual((a) => (a + 1) % SLIDES.length), intervalo);
+        const t = setInterval(() => ir(pos + 1), intervalo);
         return () => clearInterval(t);
-    }, [pausado, intervalo]);
+    }, [pausado, reducir, intervalo, pos, ir]);
 
-    const ir = (i) => setActual((i + SLIDES.length) % SLIDES.length);
+    // Al llegar a una copia, salta sin animación a la diapositiva real equivalente
+    const alTerminar = (e) => {
+        if (e.target !== e.currentTarget) return;
+        if (pos === 0 || pos === N + 1) {
+            setAnimar(false);
+            setPos(pos === 0 ? N : 1);
+        }
+    };
+    // Si el navegador omite transitionend (pestaña oculta, movimiento reducido), corrige igual
+    useEffect(() => {
+        if (pos !== 0 && pos !== N + 1) return undefined;
+        const t = setTimeout(() => { setAnimar(false); setPos(pos === 0 ? N : 1); }, reducir ? 0 : DURACION + 80);
+        return () => clearTimeout(t);
+    }, [pos, reducir]);
+    useEffect(() => {
+        if (animar) return undefined;
+        const r = requestAnimationFrame(() => requestAnimationFrame(() => setAnimar(true)));
+        return () => cancelAnimationFrame(r);
+    }, [animar]);
+
+    // --- Arrastre con mouse / dedo ---
+    const alPresionar = (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (pos === 0 || pos === N + 1) return; // esperando el salto de una copia
+        gesto.current = { x: e.clientX, y: e.clientY, t: performance.now(), activo: false, movio: false, id: e.pointerId };
+    };
+    const alMover = (e) => {
+        const g = gesto.current;
+        if (!g || g.id !== e.pointerId) return;
+        const dx = e.clientX - g.x;
+        const dy = e.clientY - g.y;
+        if (!g.activo) {
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            // Movimiento vertical en el celular: es scroll de la página, no del carrusel
+            if (Math.abs(dy) > Math.abs(dx)) { gesto.current = null; return; }
+            g.activo = true;
+            g.movio = true;
+            setPausado(true);
+            setAnimar(false);
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+        }
+        setArrastre(dx);
+    };
+    const alSoltar = (e) => {
+        const g = gesto.current;
+        gesto.current = g && g.movio ? { movio: true } : null;   // recuerda para cancelar el clic
+        if (!g || !g.activo) return;
+        const ancho = vista.current?.offsetWidth || 1;
+        const dx = e.clientX - g.x;
+        const velocidad = Math.abs(dx) / Math.max(performance.now() - g.t, 1); // px/ms
+        setArrastre(0);
+        setAnimar(true);
+        if (Math.abs(dx) > ancho * UMBRAL || (velocidad > 0.5 && Math.abs(dx) > 30)) setPos(pos + (dx < 0 ? 1 : -1));
+        if (e.pointerType !== 'mouse') setPausado(false);
+    };
+    // Si se arrastró, el clic al soltar no debe abrir el botón que quedó bajo el cursor
+    const alClic = (e) => {
+        if (gesto.current?.movio) { e.preventDefault(); e.stopPropagation(); }
+        gesto.current = null;
+    };
+
+    const pista = [N - 1, ...SLIDES.map((_, i) => i), 0];
+    const transicion = animar && !reducir ? `transform ${DURACION}ms cubic-bezier(.22, .7, .2, 1)` : 'none';
 
     return (
         <section className="hero" aria-roledescription="carrusel" aria-label="Presentación"
             onMouseEnter={() => setPausado(true)} onMouseLeave={() => setPausado(false)}
-            onFocus={() => setPausado(true)} onBlur={() => setPausado(false)}>
+            onFocus={() => setPausado(true)} onBlur={() => setPausado(false)}
+            onKeyDown={(e) => { if (e.key === 'ArrowRight') ir(pos + 1); if (e.key === 'ArrowLeft') ir(pos - 1); }}>
             <div className="contenedor hero__interior">
-                <div className="hero__fila" key={actual}>
-                    <div className="hero__texto aparecer" aria-live="polite">
-                        <span className="pastilla pastilla--roja">{s.etiqueta}</span>
-                        <h1 className="hero__titulo">{s.titulo}</h1>
-                        <p className="hero__parrafo">{s.texto}</p>
-                        <div className="fila-botones">
-                            <Link to={s.cta1[1]} className="btn btn--rojo btn--grande">{s.cta1[0]}</Link>
-                            <Link to={s.cta2[1]} className="btn btn--contorno-claro btn--grande">{s.cta2[0]}</Link>
-                        </div>
+                <div className={`hero__vista ${arrastre ? 'arrastrando' : ''}`} ref={vista}
+                    onPointerDown={alPresionar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar}
+                    onClickCapture={alClic} onDragStart={(e) => e.preventDefault()}>
+                    <div className="hero__pista" onTransitionEnd={alTerminar} aria-live={pausado ? 'polite' : 'off'}
+                        style={{ transform: `translate3d(calc(${-pos * 100}% + ${arrastre}px), 0, 0)`, transition: transicion }}>
+                        {pista.map((i, k) => <Diapositiva key={k} i={i} activa={k === pos} />)}
                     </div>
-                    <div className="hero__imagen aparecer">{ILUSTRACIONES[actual]}</div>
                 </div>
 
                 <div className="hero__controles">
                     <div role="tablist" aria-label="Elegir diapositiva" className="hero__puntos">
                         {ETIQUETAS.map((l, i) => (
                             <button key={l} type="button" role="tab" aria-selected={i === actual} aria-label={`Ir a: ${l}`}
-                                className={`hero__punto ${i === actual ? 'activo' : ''}`} onClick={() => ir(i)}>
+                                className={`hero__punto ${i === actual ? 'activo' : ''}`} onClick={() => ir(i + 1)}>
                                 <span />
                             </button>
                         ))}
                     </div>
-                    <div className="fila-botones">
-                        <button type="button" className="btn-circulo btn-circulo--contorno" aria-label="Anterior" onClick={() => ir(actual - 1)}><IconoFlecha izquierda /></button>
-                        <button type="button" className="btn-circulo" aria-label="Siguiente" onClick={() => ir(actual + 1)}><IconoFlecha /></button>
-                    </div>
+                    <span className="hero__pista-ayuda" aria-hidden="true">Desliza para ver más</span>
                 </div>
             </div>
         </section>
