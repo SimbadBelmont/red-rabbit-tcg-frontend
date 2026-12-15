@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import logoBlanco from '../assets/logo-completo-blanco.png';
+import { GorroNavidad, Nieve } from './Navidad';
+import { esNavidad } from '../utils/temporada';
 
 // Ilustraciones de presentación en trazo de línea, como el logo.
 // Se pueden cambiar por fotos de la tienda.
 const ROJO = '#DF0E10';
 const ILUSTRACIONES = [
-    <div key="0" className="hero__logo"><img src={logoBlanco} alt="Logo de Red Rabbit TCG Store" /></div>,
+    <div key="0" className="hero__logo">
+        <span className="hero__logo-caja">
+            <img src={logoBlanco} alt="Logo de Red Rabbit TCG Store" />
+            {esNavidad() && <GorroNavidad className="gorro-navidad--hero" />}
+        </span>
+    </div>,
     <svg key="1" viewBox="0 0 420 380" role="img" aria-label="Trofeo entre dos cartas en una mesa de torneo">
         <g fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M40 320 Q210 290 380 320" />
@@ -154,6 +161,7 @@ export default function HeroCarrusel({ intervalo = 7000 }) {
             onMouseEnter={() => setPausado(true)} onMouseLeave={() => setPausado(false)}
             onFocus={() => setPausado(true)} onBlur={() => setPausado(false)}
             onKeyDown={(e) => { if (e.key === 'ArrowRight') ir(pos + 1); if (e.key === 'ArrowLeft') ir(pos - 1); }}>
+            {esNavidad() && <Nieve />}
             <div className="contenedor hero__interior">
                 <div className={`hero__vista ${arrastre ? 'arrastrando' : ''}`} ref={vista}
                     onPointerDown={alPresionar} onPointerMove={alMover} onPointerUp={alSoltar} onPointerCancel={alSoltar}

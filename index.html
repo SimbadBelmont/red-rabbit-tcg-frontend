@@ -7,7 +7,19 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <meta name="theme-color" content="#ffffff" />
     <title>Red Rabbit TCG Store · Cuernavaca</title>
+    <script>
+      // Aplica el tema antes de pintar la página (evita el destello blanco de noche)
+      (function () {
+        try {
+          var p = localStorage.getItem('tema') || 'auto';
+          var h = new Date().getHours();
+          var oscuro = p === 'oscuro' || (p === 'auto' && ((window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) || h >= 19 || h < 7));
+          document.documentElement.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
