@@ -11,7 +11,7 @@ export const TIENDA = {
         { dias: 'Viernes', horas: 'Desde las 13:00 (cierre variable)' },
     ],
     horarioCorto: 'Sáb–Jue 12–8 pm · Vie desde 1 pm',
-    correo: 'tienda@ejemplo.com',          // [PENDIENTE] correo real de la tienda
+    correo: 'contacto@redrabbitstore.com',
     telefono: '[TELÉFONO / WHATSAPP]',     // [PENDIENTE]
     coordenadas: { lat: LAT, lng: LNG },
     // Mapa embebido de Google Maps (no requiere API key)

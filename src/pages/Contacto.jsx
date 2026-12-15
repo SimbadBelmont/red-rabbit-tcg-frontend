@@ -1,15 +1,27 @@
 import { useState } from 'react';
 import { TIENDA } from '../datos/tienda';
+import { useAuth } from '../context/AuthContext';
+import { enviarContacto } from '../services/contactoService';
 
+const VACIO = { nombre: '', email: '', telefono: '', asunto: 'Duda sobre una carta', mensaje: '', sitio: '' };
 
 export default function Contacto() {
-    const [form, setForm] = useState({ nombre: '', asunto: 'Duda sobre una carta', mensaje: '' });
+    const { user } = useAuth();
+    // Si hay sesión, se llenan nombre, correo y teléfono
+    const [form, setForm] = useState(() => ({ ...VACIO, nombre: user?.nombre || '', email: user?.email || '', telefono: user?.telefono || '' }));
+    const [estado, setEstado] = useState({ enviando: false, ok: false, error: '' });
+    const campo = (k) => ({ value: form[k], onChange: (e) => setForm({ ...form, [k]: e.target.value }) });
 
-    // Abre el correo del cliente ya redactado (sin backend extra)
-    const enviar = (e) => {
+    const enviar = async (e) => {
         e.preventDefault();
-        const cuerpo = `${form.mensaje}\n\n— ${form.nombre}`;
-        window.location.href = `mailto:${TIENDA.correo}?subject=${encodeURIComponent(form.asunto)}&body=${encodeURIComponent(cuerpo)}`;
+        setEstado({ enviando: true, ok: false, error: '' });
+        try {
+            await enviarContacto(form);
+            setEstado({ enviando: false, ok: true, error: '' });
+            setForm((f) => ({ ...f, mensaje: '' }));
+        } catch (err) {
+            setEstado({ enviando: false, ok: false, error: err.message });
+        }
     };
 
     return (
@@ -32,14 +44,28 @@ export default function Contacto() {
                 </div>
                 <form className="tarjeta tarjeta--rosa lateral pila" onSubmit={enviar}>
                     <h2 className="titulo-tarjeta">Escríbenos</h2>
-                    <label className="etiqueta">Nombre<input className="campo" required value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} /></label>
-                    <label className="etiqueta">Asunto
-                        <select className="campo" value={form.asunto} onChange={(e) => setForm({ ...form, asunto: e.target.value })}>
-                            <option>Duda sobre una carta</option><option>Eventos</option><option>Compra / venta de colección</option><option>Otro</option>
-                        </select>
-                    </label>
-                    <label className="etiqueta">Mensaje<textarea className="campo" rows="5" required value={form.mensaje} onChange={(e) => setForm({ ...form, mensaje: e.target.value })} /></label>
-                    <button type="submit" className="btn btn--rojo btn--grande">Enviar mensaje</button>
+                    {estado.ok ? (
+                        <div className="pila">
+                            <p className="alerta alerta--ok" role="status">¡Gracias, {form.nombre.split(' ')[0]}! Recibimos tu mensaje y te responderemos a <b>{form.email}</b> lo antes posible.</p>
+                            <button type="button" className="btn btn--contorno" onClick={() => setEstado({ enviando: false, ok: false, error: '' })}>Enviar otro mensaje</button>
+                        </div>
+                    ) : (
+                        <>
+                            <label className="etiqueta">Nombre<input className="campo" required maxLength={80} autoComplete="name" {...campo('nombre')} /></label>
+                            <label className="etiqueta">Correo electrónico<input className="campo" type="email" required maxLength={120} autoComplete="email" {...campo('email')} /></label>
+                            <label className="etiqueta">Teléfono (opcional)<input className="campo" type="tel" maxLength={30} autoComplete="tel" {...campo('telefono')} /></label>
+                            <label className="etiqueta">Asunto
+                                <select className="campo" {...campo('asunto')}>
+                                    <option>Duda sobre una carta</option><option>Eventos</option><option>Compra / venta de colección</option><option>Otro</option>
+                                </select>
+                            </label>
+                            <label className="etiqueta">Mensaje<textarea className="campo" rows="5" required minLength={10} maxLength={3000} {...campo('mensaje')} /></label>
+                            {/* Campo trampa para robots: oculto para las personas */}
+                            <input type="text" name="sitio" tabIndex={-1} autoComplete="off" className="sr-only" aria-hidden="true" {...campo('sitio')} />
+                            {estado.error && <p className="alerta alerta--error">{estado.error}</p>}
+                            <button type="submit" className="btn btn--rojo btn--grande" disabled={estado.enviando}>{estado.enviando ? 'Enviando…' : 'Enviar mensaje'}</button>
+                        </>
+                    )}
                 </form>
             </div>
         </div>
