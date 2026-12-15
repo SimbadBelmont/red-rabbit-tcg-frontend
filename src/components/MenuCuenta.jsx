@@ -15,6 +15,7 @@ const STAFF = [
     { to: '/inventario', texto: 'Inventario', icono: '📦', roles: ['staff', 'encargado', 'admin'] },
     { to: '/punto-de-venta', texto: 'Punto de venta', icono: '🛒', roles: ['staff', 'encargado', 'admin'] },
     { to: '/gestion/eventos', texto: 'Gestionar eventos', icono: '🗓', roles: ['staff', 'encargado', 'admin'] },
+    { to: '/gestion/ligas', texto: 'Ligas y resultados', icono: '🏆', roles: ['staff', 'encargado', 'admin'] },
     { to: '/reportes', texto: 'Ventas por empleado', icono: '📊', roles: ['encargado', 'admin'] },
     { to: '/usuarios', texto: 'Usuarios', icono: '👥', roles: ['admin'] },
 ];

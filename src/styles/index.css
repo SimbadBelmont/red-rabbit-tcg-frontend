@@ -503,3 +503,27 @@ textarea.campo { resize: vertical; }
 .pos-item__texto { flex: 1; min-width: 0; }
 
 .empujar-derecha { margin-left: auto; }
+
+/* ===== Ligas ===== */
+.liga__cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.liga__titulo { font-family: var(--fuente-display); font-weight: 400; font-size: 26px; line-height: 1.1; margin: 2px 0; }
+.liga__yo { display: flex; flex-direction: column; align-items: center; padding: 10px 18px; border-radius: var(--radio); background: var(--rojo); color: #fff; min-width: 96px; }
+.liga__yo-pos { font-family: var(--fuente-display); font-size: 34px; line-height: 1; }
+.tabla-liga .num { text-align: right; white-space: nowrap; }
+.tabla-liga th.num { text-align: right; }
+.tabla-liga__pos { width: 44px; text-align: center !important; font-weight: 700; }
+.tabla-liga__tu td { background: #FFF1F1; }
+.tabla-liga__chip { margin-left: 8px; vertical-align: middle; }
+.tabla-liga__salto td { border-top: 2px dashed var(--borde); }
+.liga__historial summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.liga__historial ul { list-style: none; padding: 10px 0 0; margin: 0; }
+.liga__jornada { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--borde); }
+.seccion-ligas { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); }
+.campo--num { width: 64px; text-align: center; padding-left: 6px; padding-right: 6px; }
+@media (max-width: 640px) { .ocultar-movil { display: none; } }
+
+.lista-simple { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lista-simple__fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--borde); }
+.sin-borde { border: 0; padding: 0; margin: 0; }
+.etiqueta--fila { flex-direction: row; align-items: center; gap: 8px; }
+.titulo-chico { font-size: 15px; font-weight: 700; margin: 4px 0 0; }

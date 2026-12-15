@@ -16,6 +16,7 @@ import Usuarios from './pages/Usuarios';
 import Reportes from './pages/Reportes';
 import GestionPedidos from './pages/GestionPedidos';
 import GestionEventos from './pages/GestionEventos';
+import GestionLigas from './pages/GestionLigas';
 import CartaDetalle from './pages/CartaDetalle';
 import Restablecer from './pages/Restablecer';
 import { useAuth } from './context/AuthContext';
@@ -50,6 +51,7 @@ function App() {
 
           <Route path="/gestion/pedidos" element={<RutaProtegida roles={['staff', 'encargado', 'admin']}><GestionPedidos /></RutaProtegida>} />
           <Route path="/gestion/eventos" element={<RutaProtegida roles={['staff', 'encargado', 'admin']}><GestionEventos /></RutaProtegida>} />
+          <Route path="/gestion/ligas" element={<RutaProtegida roles={['staff', 'encargado', 'admin']}><GestionLigas /></RutaProtegida>} />
 
           {/* Encargado y administrador */}
           <Route path="/reportes" element={<RutaProtegida roles={['encargado', 'admin']}><Reportes /></RutaProtegida>} />

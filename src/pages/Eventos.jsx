@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import EventoCard from '../components/EventoCard';
 import { TIPOS, WIZARDS_LOCATOR, cancelarReserva, misEventos, proximos, reservar } from '../services/eventoService';
 import { useAuth } from '../context/AuthContext';
+import LigaCard from '../components/LigaCard';
+import { ligas as listarLigas } from '../services/ligaService';
 
 export default function Eventos() {
     const { user, abrirAcceso } = useAuth();
@@ -10,11 +12,14 @@ export default function Eventos() {
     const [mios, setMios] = useState(new Set());
     const [ocupado, setOcupado] = useState(null);
     const [mensaje, setMensaje] = useState(null);
+    const [ligas, setLigas] = useState([]);
 
     const cargar = () => proximos(tipo).then(setEventos).catch((e) => setMensaje({ tipo: 'error', texto: e.message }));
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => { cargar(); }, [tipo]);
+    // Con sesión, la tabla marca tu fila
+    useEffect(() => { listarLigas().then(setLigas).catch(() => setLigas([])); }, [user]);
     useEffect(() => {
         if (user) misEventos().then((e) => setMios(new Set(e.map((x) => x._id)))).catch(() => {});
     }, [user]);
@@ -50,6 +55,18 @@ export default function Eventos() {
                     <a href="/contacto" className="btn btn--rojo">Proponer un evento</a>
                 </div>
             </div>
+
+            {ligas.length > 0 && (
+                <section className="pila" aria-labelledby="ligas-t">
+                    <div className="pila-chica">
+                        <h2 id="ligas-t" className="titulo-seccion">Ligas</h2>
+                        <p className="texto-suave">Torneos de un mes por cada expansión. Cada jornada suma puntos: así va la tabla.{!user && ' Inicia sesión para ver tu posición.'}</p>
+                    </div>
+                    <div className="seccion-ligas">
+                        {ligas.map((l) => <LigaCard key={l._id} liga={l} limite={5} />)}
+                    </div>
+                </section>
+            )}
 
             <div role="group" aria-label="Filtrar por tipo" className="fila-botones">
                 {['', ...TIPOS].map((t) => (

@@ -10,8 +10,10 @@ import { fechaLarga, hora, mxn } from '../utils/formato';
 import { etiquetaAcabado } from '../utils/acabados';
 import { etiquetaCondicion } from '../services/inventarioService';
 import { IconoUsuario } from '../components/Iconos';
+import LigaCard from '../components/LigaCard';
+import { ligas as listarLigas } from '../services/ligaService';
 
-const PESTANAS = [['wishlist', 'Wishlist'], ['pedidos', 'Pedidos'], ['eventos', 'Mis eventos'], ['ajustes', 'Ajustes']];
+const PESTANAS = [['wishlist', 'Wishlist'], ['pedidos', 'Pedidos'], ['eventos', 'Mis eventos'], ['ligas', 'Ligas'], ['ajustes', 'Ajustes']];
 
 export default function MiCuenta() {
     const { user, setUser, logout } = useAuth();
@@ -22,6 +24,7 @@ export default function MiCuenta() {
     const [deseos, setDeseos] = useState([]);
     const [pedidos, setPedidos] = useState([]);
     const [eventos, setEventos] = useState([]);
+    const [ligas, setLigas] = useState(null);
     const [perfil, setPerfil] = useState({ nombre: user.nombre, telefono: user.telefono || '', wizardsId: user.wizardsId || '' });
     const [aviso, setAviso] = useState('');
     const [avisoPedido, setAvisoPedido] = useState(null);
@@ -167,6 +170,8 @@ export default function MiCuenta() {
                 </div>
             )}
 
+            {pestana === 'ligas' && <PestanaLigas ligas={ligas} cargar={() => listarLigas().then(setLigas).catch(() => setLigas([]))} />}
+
             {pestana === 'ajustes' && (
                 <form className="tarjeta pila formulario-angosto" onSubmit={guardarPerfil}>
                     <label className="etiqueta">Nombre<input className="campo" required maxLength={60} value={perfil.nombre} onChange={(e) => setPerfil({ ...perfil, nombre: e.target.value })} /></label>
@@ -179,6 +184,24 @@ export default function MiCuenta() {
                     </div>
                 </form>
             )}
+        </div>
+    );
+}
+
+// Ligas: primero en las que juegas (con tu posición e historial), luego las demás en curso
+function PestanaLigas({ ligas, cargar }) {
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => { if (ligas === null) cargar(); }, []);
+    if (ligas === null) return <p className="texto-suave">Cargando ligas…</p>;
+    const mias = ligas.filter((l) => l.miPosicion);
+    const otras = ligas.filter((l) => !l.miPosicion);
+    return (
+        <div className="pila">
+            {mias.map((l) => <LigaCard key={l._id} liga={l} limite={10} conHistorial />)}
+            {otras.length > 0 && mias.length > 0 && <h2 className="titulo-tarjeta">Otras ligas</h2>}
+            {otras.map((l) => <LigaCard key={l._id} liga={l} limite={10} />)}
+            {ligas.length === 0 && <p className="texto-suave">No hay ligas en curso por ahora. Cuando salga la próxima expansión, aquí verás la tabla.</p>}
+            {ligas.length > 0 && mias.length === 0 && <p className="alerta alerta--info">Aún no apareces en ninguna liga. Pregunta en tienda para inscribirte; tu posición aparecerá aquí.</p>}
         </div>
     );
 }
