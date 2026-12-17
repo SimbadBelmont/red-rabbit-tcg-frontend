@@ -587,7 +587,7 @@ textarea.campo { resize: vertical; }
 .marca__caja { position: relative; display: inline-block; }
 .gorro-navidad { position: absolute; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18)); }
 .gorro-navidad--navbar { width: 38px; top: -10px; left: -12px; transform: rotate(-24deg); }
-.gorro-navidad--hero { width: 46%; top: -17%; left: -17%; transform: rotate(-22deg); }
+.hero__logo .gorro-navidad--hero { width: 30%; height: auto; max-width: none; top: -13%; left: 57%; transform: rotate(18deg); }
 .hero { position: relative; }
 .hero__interior { position: relative; z-index: 1; }
 .nieve { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
