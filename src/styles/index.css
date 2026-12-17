@@ -609,3 +609,4 @@ textarea.campo { resize: vertical; }
 @media (prefers-reduced-motion: reduce) { .nieve { display: none; } .foquitos { animation: none; } }
 @media (max-width: 520px) { .gorro-navidad--navbar { width: 32px; top: -8px; left: -10px; } }
 @media (max-width: 430px) { .navbar__fila { gap: 8px; } .marca { gap: 8px; } .marca__simbolo { height: 40px; } .marca__texto { height: 26px; } .navbar__acciones { gap: 4px; } }
+.trampa { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }

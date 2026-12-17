@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { aplicarTema, leerPreferencia } from '../utils/tema';
+import { useSyncExternalStore } from 'react';
+import { fijarPreferencia, preferenciaActual, suscribirTema } from '../utils/tema';
 
 const SIGUIENTE = { auto: 'oscuro', oscuro: 'claro', claro: 'auto' };
 const TEXTO = { auto: 'Automático (oscuro de noche)', oscuro: 'Modo oscuro', claro: 'Modo claro' };
@@ -20,25 +20,10 @@ const Auto = () => (
     </svg>
 );
 
-// Alterna automático → oscuro → claro. En automático revisa cada minuto (para cambiar al anochecer).
+// Alterna automático → oscuro → claro. Todos los botones comparten la misma preferencia.
 export default function BotonTema({ conTexto = false, className = '' }) {
-    const [pref, setPref] = useState(leerPreferencia);
-
-    useEffect(() => {
-        aplicarTema(pref);
-        if (pref !== 'auto') return undefined;
-        const t = setInterval(() => aplicarTema('auto'), 60 * 1000);
-        const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
-        const alCambiar = () => aplicarTema('auto');
-        mq?.addEventListener?.('change', alCambiar);
-        return () => { clearInterval(t); mq?.removeEventListener?.('change', alCambiar); };
-    }, [pref]);
-
-    const cambiar = () => {
-        const nueva = SIGUIENTE[pref];
-        try { localStorage.setItem('tema', nueva); } catch { /* sin almacenamiento */ }
-        setPref(nueva);
-    };
+    const pref = useSyncExternalStore(suscribirTema, preferenciaActual);
+    const cambiar = () => fijarPreferencia(SIGUIENTE[pref]);
 
     return (
         <button type="button" className={`boton-tema ${conTexto ? 'boton-tema--texto' : ''} ${className}`} onClick={cambiar}
